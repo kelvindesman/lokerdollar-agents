@@ -58,7 +58,6 @@ jobs:
       - name: Open the live page in headless Chromium and print errors
         run: |
           mkdir -p /tmp/diag && cd /tmp/diag && npm init -y >/dev/null && npm i playwright >/dev/null 2>&1
-          npx playwright install --with-deps chromium >/dev/null 2>&1
           cp "$GITHUB_WORKSPACE/scripts/diagnose-page.mjs" .
           node diagnose-page.mjs https://lokerdollar.com/agents/ 2>&1 | tee diag.txt
           { echo '## Page diagnosis'; echo '```'; cat diag.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
