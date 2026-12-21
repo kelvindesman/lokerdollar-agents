@@ -29,12 +29,13 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://mcp.lokerdollar.com"
+    "https://mcp.lokerdollar.com",
+    "https://jdz-green.github.io"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the public LokerDollar MCP server, after the visitor agrees."
+    "note": "Calls the public LokerDollar MCP server and the partner sites in allowed_peers (Bounty Desk), each after the visitor agrees on a card. Never sends the visitor key to a partner."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

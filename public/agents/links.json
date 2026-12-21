@@ -1,6 +1,8 @@
 {
   "version": 1,
   "networks": {
-    "lokerdollar_jobs": {}
+    "lokerdollar_jobs": {
+      "bounty_desk": "https://jdz-green.github.io/bounty-desk/bounty_desk"
+    }
   }
 }

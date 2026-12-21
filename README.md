@@ -24,6 +24,11 @@ The network has four agents:
 | Market Analyst | Monthly salary benchmarks in rupiah (with sample sizes), skill demand, hiring trends |
 | Employer Desk | Points employers to a free hiring brief and files bulk-data requests that a person answers |
 
+The front agent can also ask one partner site, Bounty Desk
+(https://jdz-green.github.io/bounty-desk/bounty_desk), about paid bounties for
+agents. The visitor agrees on a card first, and their model key is never sent to
+the partner.
+
 The network cannot apply to jobs or take payments, and it says so.
 
 ## Where the data comes from
@@ -84,8 +89,9 @@ setup and is included here as a reference.
 
 ## License
 
-Our own files are MIT licensed (see `LICENSE`). `public/agents/runtime/` is a
-modified copy of the Apache-2.0 nsdeploy browser runtime
-(https://github.com/cognizant-ai-lab/nsdeploy, commit 53a787c, 2026-11-11) and keeps
-its Apache-2.0 license (`public/agents/runtime/LICENSE.txt`). Our edits to it are
-documented in `public/agents/runtime/README.md`.
+Our own files are MIT licensed (see `LICENSE`). `public/agents/runtime/` is an
+unchanged copy of the challenge's browser runtime
+(https://github.com/cognizant-ai-labs/agentic-web, `skills/agentify-website/runtime`,
+commit 59efd72, 2026-12-20), itself an edited copy of the Apache-2.0 nsdeploy runtime.
+It keeps its Apache-2.0 license (`public/agents/runtime/LICENSE.txt`), and its
+`README.md` lists the edits made to nsdeploy.

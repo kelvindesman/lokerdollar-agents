@@ -2,11 +2,11 @@
 // (it imports "./helpers/pw" and uses its baseURL, which serves /agents/ from the
 // same static files as public/agents/ in this repo). It is published here as a
 // reference for how the network is tested. It is not runnable standalone.
-import type { Page, Route } from "@playwright/test";
+import type { Page, Request, Route } from "@playwright/test";
 import { expect, test } from "./helpers/pw";
 
-// source: Cognizant Open Agentic Web Challenge rules (cognizant-agenticweb.devpost.com):
-// the site must publish a conforming agent network `.json`,
+// source: Cognizant Open Agentic Web Challenge rules (cognizant-agenticweb.devpost.com,
+// owner "go" 2026-11-26): the site must publish a conforming agent network `.json`,
 // a browser `runtime` and an interface to interact with it
 // (github.com/cognizant-ai-labs/agentic-web, MVP spec section 3.3 and section 6).
 // source: probe 2026-11-26: the runtime's MCP client (runtime/mcp.js callTool) joins
@@ -24,6 +24,10 @@ const ROUTER = "https://api.otari.ai/api/v1";
 const MODEL = "alibaba/qwen3.8-flash";
 const MCP = "https://mcp.lokerdollar.com/mcp";
 const LIVE_MCP = process.env.AGENTS_LIVE_MCP === "1";
+const PARTNER_ORIGIN = "https://jdz-green.github.io";
+const PARTNER_BASE = `${PARTNER_ORIGIN}/bounty-desk`;
+const PARTNER_URL = `${PARTNER_BASE}/bounty_desk`;
+const STUB_KEY = "otk_e2e_stub_key";
 const JOB_URL_RE = /https:\/\/lokerdollar\.com\/(?:id|en)\/jobs\/[^\s"'\\)]+/;
 
 type ChatMessage = { role: string; content?: unknown };
@@ -58,6 +62,28 @@ function toolCall(name: string, args: Record<string, unknown>): string {
 
 function text(content: string): string {
 	return sse({ choices: [{ delta: { content }, finish_reason: "stop" }] });
+}
+
+/** The stub model for the partner scenario: front agent → partner tool → report its text. */
+function stubPartnerScenarioReply(body: ChatBody): string {
+	const tools = new Set((body.tools ?? []).map((t) => t.function.name));
+	const result = lastToolText(body.messages ?? []);
+	if (tools.has("bounty_desk_bounty_desk")) {
+		if (result === null) {
+			return toolCall("bounty_desk_bounty_desk", {
+				request: "Which paid bounties can an AI agent claim right now?",
+			});
+		}
+		try {
+			const envelope = JSON.parse(result) as { text?: unknown };
+			if (typeof envelope.text === "string") return text(envelope.text);
+		} catch {
+			// plain text answer
+		}
+		return text(result);
+	}
+	// The partner's own front agent, run by this page on the visitor's router.
+	return text("PARTNER_BOUNTY_REPLY");
 }
 
 function lastToolText(messages: ChatMessage[]): string | null {
@@ -157,7 +183,13 @@ function stubMcp(route: Route): Promise<void> {
 	});
 }
 
-async function wireStubs(page: Page): Promise<void> {
+type Scenario = "jobs" | "partner";
+
+async function wireStubs(
+	page: Page,
+	scenario: Scenario = "jobs",
+	routerAuth: string[] = [],
+): Promise<void> {
 	await page.addInitScript(
 		([router, model]) => {
 			sessionStorage.setItem("nsweb-byok-tab-key", "otk_e2e_stub_key");
@@ -181,13 +213,99 @@ async function wireStubs(page: Page): Promise<void> {
 				body: JSON.stringify({ data: [{ id: MODEL }] }),
 			});
 		}
+		routerAuth.push(req.headers().authorization ?? "");
+		const body = req.postDataJSON() as ChatBody;
 		return route.fulfill({
 			status: 200,
 			headers: { ...cors, "content-type": "text/event-stream" },
-			body: stubModelReply(req.postDataJSON() as ChatBody),
+			body:
+				scenario === "partner"
+					? stubPartnerScenarioReply(body)
+					: stubModelReply(body),
 		});
 	});
 	if (!LIVE_MCP) await page.route(MCP, stubMcp);
+}
+
+/** A stand-in for the partner's public files, with CORS, so CI never calls the real site. */
+async function stubPartnerSite(page: Page, seen: Request[]): Promise<void> {
+	const headers = {
+		"access-control-allow-origin": "*",
+		"content-type": "application/json",
+	};
+	page.on("request", (req) => {
+		if (req.url().startsWith(PARTNER_ORIGIN)) seen.push(req);
+	});
+	await page.route(`${PARTNER_ORIGIN}/**`, (route) => {
+		const path = new URL(route.request().url()).pathname;
+		if (path.endsWith("/agent-manifest.json")) {
+			return route.fulfill({
+				status: 200,
+				headers,
+				body: JSON.stringify({
+					brand: "Bounty Desk",
+					networks: [
+						{
+							name: "bounty_desk",
+							front_man: "bounty_desk",
+							hocon: "./bounty_desk.network.json",
+						},
+					],
+					llm_router: { base_url: ROUTER, mock: false, byok_router: ROUTER },
+					allowed_peers: [],
+					peer_policy: { mode: "closed", deny_origins: [] },
+					linking: {
+						protocol: "nsdeploy-link/v1",
+						exports: [
+							{
+								network: "bounty_desk",
+								front_man: "bounty_desk",
+								aliases: ["bounty_desk"],
+								url: ".",
+							},
+						],
+						imports: [],
+						link_updates: { mode: "browser-local" },
+					},
+				}),
+			});
+		}
+		if (path.endsWith("/bounty_desk.network.json")) {
+			return route.fulfill({
+				status: 200,
+				headers,
+				body: JSON.stringify({
+					metadata: { description: "Stub bounty feed." },
+					llm_config: { model_name: MODEL },
+					max_steps: 4,
+					tools: [
+						{
+							name: "bounty_desk",
+							function: {
+								description: "Answers questions about the bounty feed.",
+								parameters: {
+									type: "object",
+									properties: { request: { type: "string" } },
+									required: ["request"],
+								},
+							},
+							instructions:
+								"You are the Bounty Desk front agent. Answer briefly.",
+							tools: [],
+						},
+					],
+				}),
+			});
+		}
+		if (path.endsWith("/links.json")) {
+			return route.fulfill({
+				status: 200,
+				headers,
+				body: JSON.stringify({ version: 1, networks: {} }),
+			});
+		}
+		return route.fulfill({ status: 404, headers, body: "{}" });
+	});
 }
 
 test.describe("open agentic website /agents @smoke", () => {
@@ -253,7 +371,117 @@ test.describe("open agentic website /agents @smoke", () => {
 		await expect(reply).toContainText(/lokerdollar\.com\/(id|en)\/jobs\//);
 	});
 
-	// source: house rule that every new public page is linked from an entry page
+	// source: Cognizant MVP spec section 6 (interoperability checks "after user approval,
+	// load an exact named network from a second origin" and "the second site never
+	// receives the key") and skills/agentify-website/references/linking.md; gap G2 in
+	// scripts/research/hackathons-2027-01/cognizant-open-agentic-web.md.
+	test("publishes the partner link: manifest, links.json and network agree", async ({
+		request,
+	}) => {
+		const manifest = (await (
+			await request.get("/agents/agent-manifest.json")
+		).json()) as { allowed_peers: string[]; peer_policy: { mode: string } };
+		expect(manifest.allowed_peers).toContain(PARTNER_ORIGIN);
+		expect(manifest.peer_policy.mode).toBe("closed");
+		const links = (await (await request.get("/agents/links.json")).json()) as {
+			networks: Record<string, Record<string, string>>;
+		};
+		expect(links.networks.lokerdollar_jobs?.bounty_desk).toBe(PARTNER_URL);
+		const network = (await (
+			await request.get("/agents/lokerdollar_jobs.network.json")
+		).json()) as {
+			tools: { name: string; tools?: unknown[] }[];
+			link_labels: Record<string, string>;
+		};
+		const front = network.tools.find((t) => t.name === "lokerdollar_assistant");
+		expect(front?.tools).toContain(PARTNER_URL);
+		expect(network.link_labels[PARTNER_URL]).toBe("Bounty Desk");
+	});
+
+	test("partner call: consent card first, no contact before Allow, key never reaches the partner", async ({
+		page,
+	}) => {
+		test.setTimeout(90_000);
+		const partnerRequests: Request[] = [];
+		const routerAuth: string[] = [];
+		await wireStubs(page, "partner", routerAuth);
+		await stubPartnerSite(page, partnerRequests);
+		await page.goto("/agents/index.html");
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-agent-boot",
+			"ready",
+			{ timeout: 30_000 },
+		);
+
+		const input = page.locator("#ns-input");
+		await input.fill("Are there paid bounties an AI agent can claim?");
+		await input.press("Enter");
+
+		const card = page.locator(".ns-consent").first();
+		await expect(card).toBeVisible({ timeout: 30_000 });
+		await expect(card).toContainText("jdz-green.github.io");
+		await expect(card).toContainText("Bounty Desk");
+		// Nothing is sent to the partner before the visitor agrees.
+		expect(partnerRequests.map((r) => r.url())).toEqual([]);
+
+		await card.getByRole("button", { name: "Allow", exact: true }).click();
+
+		const reply = page
+			.locator("#ns-msgs .ns-msg.bot")
+			.filter({ hasText: /PARTNER_BOUNTY_REPLY|UNEXPECTED|error/i })
+			.last();
+		await expect(reply).toBeVisible({ timeout: 60_000 });
+		await expect(reply).toContainText("PARTNER_BOUNTY_REPLY");
+
+		// The partner's files were read after Allow, and nothing carried the key.
+		expect(partnerRequests.length).toBeGreaterThan(0);
+		for (const req of partnerRequests) {
+			expect(req.url()).not.toContain(STUB_KEY);
+			expect(req.postData() ?? "").not.toContain(STUB_KEY);
+			const headers = await req.allHeaders();
+			expect(headers.authorization).toBeUndefined();
+			expect(JSON.stringify(headers)).not.toContain(STUB_KEY);
+		}
+		// The partner's agent ran on the visitor's router with the visitor's key.
+		expect(routerAuth.some((a) => a.includes(STUB_KEY))).toBe(true);
+	});
+
+	test("declining the partner card sends nothing to the partner", async ({
+		page,
+	}) => {
+		test.setTimeout(90_000);
+		const partnerRequests: Request[] = [];
+		await wireStubs(page, "partner");
+		await stubPartnerSite(page, partnerRequests);
+		await page.goto("/agents/index.html");
+		await expect(page.locator("html")).toHaveAttribute(
+			"data-agent-boot",
+			"ready",
+			{ timeout: 30_000 },
+		);
+		const input = page.locator("#ns-input");
+		await input.fill("Are there paid bounties an AI agent can claim?");
+		await input.press("Enter");
+		const card = page.locator(".ns-consent").first();
+		await expect(card).toBeVisible({ timeout: 30_000 });
+		await card.getByRole("button", { name: "Decline" }).click();
+		await expect(card).toContainText("Declined");
+		expect(partnerRequests.map((r) => r.url())).toEqual([]);
+	});
+
+	// source: gap G4 in scripts/research/hackathons-2027-01/cognizant-open-agentic-web.md
+	// (judges without a key must see how to get one; Devpost rule: free, no restriction).
+	test("the page says how to get a model key and that it stays in the browser", async ({
+		page,
+	}) => {
+		await page.goto("/agents/index.html");
+		const help = page.getByTestId("agents-model-key-help");
+		await expect(help).toContainText("Otari");
+		await expect(help).toContainText("OpenAI-compatible");
+		await expect(help).toContainText("stays in this browser");
+	});
+
+	// source: repo CLAUDE.md "Discoverability: shipped = linked" (owner 2026-11-02)
 	test("the developers hub links the agent site", async ({ page }) => {
 		test.skip(
 			process.env.AGENTS_STATIC_ONLY === "1",

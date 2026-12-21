@@ -50,7 +50,8 @@
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask LokerDollar</h2>
         <p>Try: <q>Cari lowongan customer support remote yang terbuka untuk orang Indonesia</q>, or <q>What do mid-level engineers earn in Indonesia?</q></p>
-        <p class="assistant-note">Your messages go to the AI provider you choose in the settings below, using your own key, which stays in this browser. Job data comes from mcp.lokerdollar.com, and the assistant asks you before it contacts it. It cannot apply to jobs or take payments.</p>
+        <p class="assistant-note">Your messages go to the AI provider you choose in the settings below, using your own key, which stays in this browser. Job data comes from mcp.lokerdollar.com, and the assistant asks you before it contacts it. It cannot apply to jobs or take payments. For paid bounties that an AI agent can claim, it can ask a partner site, <a href="https://jdz-green.github.io/bounty-desk/">Bounty Desk</a>, but only after you agree on a card, and your key is never sent there.</p>
+        <p class="assistant-note" data-testid="agents-model-key-help">You need a model key to chat. Get free starter credit by signing up at <a href="https://www.mozilla.ai/product/otari">Mozilla Otari</a>, or use a key from any OpenAI-compatible router. Paste it in the AI model settings below. The key stays in this browser and is sent only to the model provider you pick.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still search jobs on <a href="https://lokerdollar.com/en/jobs">lokerdollar.com</a>.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
@@ -75,7 +76,7 @@
           <dt><a href="./lokerdollar_jobs.hocon">lokerdollar_jobs.hocon</a></dt>
           <dd>The same network in Neuro SAN HOCON, the source it is built from.</dd>
           <dt><a href="./links.json">links.json</a></dt>
-          <dd>Peer-network link map (no named peers yet).</dd>
+          <dd>Peer-network link map: Bounty Desk, the partner this network can ask after you agree.</dd>
           <dt><a href="https://mcp.lokerdollar.com/mcp">mcp.lokerdollar.com/mcp</a></dt>
           <dd>Anonymous MCP server: search_jobs, get_job, get_curated_list, get_salary_benchmark, get_skill_demand, get_hiring_trend, request_commercial_access.</dd>
         </dl>
