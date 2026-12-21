@@ -62,3 +62,10 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/diagnose-page.mjs" .
           node diagnose-page.mjs https://lokerdollar.com/agents/ 2>&1 | tee diag.txt
           { echo '## Page diagnosis'; echo '```'; cat diag.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: What does the edge answer to a plain request from this runner
+        if: always()
+        run: |
+          for u in agents/ agents/site.js agents/runtime/index.js agents/agent-manifest.json; do
+            echo "== $u"; curl -s -o /dev/null -D - -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" "https://lokerdollar.com/$u" | grep -i -E "^HTTP|cf-mitigated|server|cf-ray|content-type" || true
+          done | tee headers.txt
+          { echo '## Edge headers from the runner'; echo '```'; cat headers.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
