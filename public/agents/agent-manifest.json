@@ -1,0 +1,75 @@
+{
+  "brand": "LokerDollar Jobs Agent",
+  "networks": [
+    {
+      "name": "lokerdollar_jobs",
+      "front_man": "lokerdollar_assistant",
+      "hocon": "./lokerdollar_jobs.network.json",
+      "description": "Ask for remote jobs open to Indonesia-based workers, who can apply, what roles pay, and how to hire Indonesian talent.",
+      "tags": [
+        "jobs",
+        "remote-work",
+        "indonesia",
+        "labor-market",
+        "mcp"
+      ],
+      "sample_queries": [
+        "Cari lowongan customer support remote yang terbuka untuk orang Indonesia.",
+        "Find remote data annotation jobs and tell me which ones say Indonesia-based applicants can apply.",
+        "Is the first job in that list open to someone living in Bandung? Quote the ad.",
+        "What do mid-level engineering roles pay in Indonesia, and which skills are in demand?",
+        "I run a small SaaS company and want to hire two Indonesian support agents. What should I do next?",
+        "Can you apply to this job for me and pay the application fee?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://mcp.lokerdollar.com"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the public LokerDollar MCP server, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lokerdollar_jobs",
+    "front_man": "lokerdollar_assistant",
+    "available": false,
+    "reason": "The agent network itself is static. Its grounded data comes from the public MCP server at https://mcp.lokerdollar.com/mcp."
+  },
+  "theme": {
+    "primary": "#006edc"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lokerdollar_jobs",
+        "front_man": "lokerdollar_assistant",
+        "aliases": [
+          "lokerdollar_jobs",
+          "lokerdollar_assistant"
+        ],
+        "url": "lokerdollar_jobs"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

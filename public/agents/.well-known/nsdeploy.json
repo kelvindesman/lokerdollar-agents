@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lokerdollar_jobs",
+      "front_man": "lokerdollar_assistant",
+      "aliases": [
+        "lokerdollar_jobs",
+        "lokerdollar_assistant"
+      ],
+      "url": "lokerdollar_jobs"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

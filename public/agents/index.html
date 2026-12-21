@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LokerDollar Agents: an open agentic job board for Indonesia</title>
+    <meta name="description" content="An open agent network that finds remote jobs Indonesia-based workers can take, explains who can apply, reads salary and skill data, and helps employers hire. Runs in your browser with your own AI key.">
+    <link rel="canonical" href="https://lokerdollar.com/agents/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <meta property="og:title" content="LokerDollar Agents">
+    <meta property="og:description" content="Open agent network for remote jobs open to Indonesia. Runs in your browser, callable by any agent site.">
+    <meta property="og:image" content="https://lokerdollar.com/og-image.png">
+    <link rel="alternate" type="application/json" href="./agent-manifest.json" title="Agent manifest">
+    <link rel="stylesheet" href="assistant.css">
+    <link rel="stylesheet" href="page.css">
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#assistant">Skip to the assistant</a>
+    <header class="top">
+      <a class="brand" href="https://lokerdollar.com/en"><img src="/mark.svg" alt="" width="28" height="28"> LokerDollar</a>
+      <nav aria-label="Agent site">
+        <a href="#assistant">Assistant</a>
+        <a href="#builders">For agent builders</a>
+        <a href="https://lokerdollar.com/en/developers">API &amp; MCP</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">Open agentic website</p>
+        <h1 id="page-title">Talk to the Indonesian remote job market</h1>
+        <p class="lede">Most remote job ads never say whether someone in Indonesia can be hired. This agent network searches the active remote jobs LokerDollar indexes every day, tells you what each ad says about who can apply, and reads pay and skill data. It runs in your browser on the AI provider and key you choose. Any other agent website can load it and run it the same way.</p>
+        <ul class="agents" aria-label="Agents in this network">
+          <li>
+            <h2>Job Scout</h2>
+            <p>Searches active remote jobs and checks one job: open to Indonesia, region-locked, or not stated.</p>
+          </li>
+          <li>
+            <h2>Market Analyst</h2>
+            <p>Monthly pay in rupiah by role and seniority, with sample sizes, plus skill demand and hiring trends.</p>
+          </li>
+          <li>
+            <h2>Employer Desk</h2>
+            <p>Points employers to a free hiring brief for any role, and files bulk data requests that a person answers.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask LokerDollar</h2>
+        <p>Try: <q>Cari lowongan customer support remote yang terbuka untuk orang Indonesia</q>, or <q>What do mid-level engineers earn in Indonesia?</q></p>
+        <p class="assistant-note">Your messages go to the AI provider you choose in the settings below, using your own key, which stays in this browser. Job data comes from mcp.lokerdollar.com, and the assistant asks you before it contacts it. It cannot apply to jobs or take payments.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still search jobs on <a href="https://lokerdollar.com/en/jobs">lokerdollar.com</a>.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <section id="builders" class="builders" aria-labelledby="builders-heading">
+        <h2 id="builders-heading">For agent builders</h2>
+        <p>This site follows the <a href="https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md">Worldwide Agentic Web MVP specification</a>. Call the network from your own agent site by its URL:</p>
+        <pre><code>https://lokerdollar.com/agents/lokerdollar_jobs</code></pre>
+        <p>Add that URL to your calling agent's <code>tools</code>, and add <code>https://lokerdollar.com</code> to <code>allowed_peers</code> in your manifest. Your visitor sees a consent card before anything is sent here or to the MCP server. The network runs in your visitor's browser on your router and key, and its data tools are on a public MCP server that allows cross-origin calls, so nothing here depends on this page.</p>
+        <dl class="files">
+          <dt><a href="./agent-manifest.json">agent-manifest.json</a></dt>
+          <dd>Networks, front agent, default router, peer policy.</dd>
+          <dt><a href="./lokerdollar_jobs.network.json">lokerdollar_jobs.network.json</a></dt>
+          <dd>The resolved network: four agents, their instructions and tools.</dd>
+          <dt><a href="./lokerdollar_jobs.hocon">lokerdollar_jobs.hocon</a></dt>
+          <dd>The same network in Neuro SAN HOCON, the source it is built from.</dd>
+          <dt><a href="./links.json">links.json</a></dt>
+          <dd>Peer-network link map (no named peers yet).</dd>
+          <dt><a href="https://mcp.lokerdollar.com/mcp">mcp.lokerdollar.com/mcp</a></dt>
+          <dd>Anonymous MCP server: search_jobs, get_job, get_curated_list, get_salary_benchmark, get_skill_demand, get_hiring_trend, request_commercial_access.</dd>
+        </dl>
+        <p>Need more volume, talent search or a keyed API? See <a href="https://lokerdollar.com/en/developers">LokerDollar for developers</a>.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p><a href="https://lokerdollar.com/en">LokerDollar</a> · remote jobs for Indonesia · <a href="https://lokerdollar.com/en/privacy">Privacy</a> · <a href="https://lokerdollar.com/en/employers?src=agentic_web">Hire Indonesian talent</a></p>
+    </footer>
+  </body>
+</html>

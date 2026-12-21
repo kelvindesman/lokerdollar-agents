@@ -1,0 +1,38 @@
+name: conformance
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Clone the sponsor's repository
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web sponsor
+      - name: Run the Stage 1 conformance check (no model key, real-model step skipped)
+        run: |
+          set -o pipefail
+          cd sponsor
+          node conformance/check_site.mjs https://lokerdollar.com/agents/ 2>&1 | tee ../conformance-output.txt
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo '## Conformance check: https://lokerdollar.com/agents/'
+            echo '```'
+            cat conformance-output.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-output
+          path: conformance-output.txt

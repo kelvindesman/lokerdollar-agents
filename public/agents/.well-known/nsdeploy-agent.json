@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "lokerdollar_jobs",
+  "front_man": "lokerdollar_assistant",
+  "available": false,
+  "reason": "The agent network itself is static. Its grounded data comes from the public MCP server at https://mcp.lokerdollar.com/mcp."
+}
