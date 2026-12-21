@@ -22,6 +22,11 @@ jobs:
           set -o pipefail
           cd sponsor
           node conformance/check_site.mjs https://lokerdollar.com/agents/ 2>&1 | tee ../conformance-output.txt
+      - name: Same check as JSON (for the details the text report omits)
+        if: always()
+        run: |
+          cd sponsor
+          node conformance/check_site.mjs https://lokerdollar.com/agents/ --json > ../conformance-output.json 2>../conformance-output.err || true
       - name: Job summary
         if: always()
         run: |
@@ -35,4 +40,9 @@ jobs:
         if: always()
         with:
           name: conformance-output
-          path: conformance-output.txt
+          path: |
+            conformance-output.txt
+            conformance-output.json
+            conformance-output.err
+            /tmp/stage1-page-check/
+          if-no-files-found: warn
