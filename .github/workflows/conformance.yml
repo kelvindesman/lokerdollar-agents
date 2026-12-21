@@ -76,3 +76,42 @@ jobs:
             printf '%s ' "$f"; curl -s -o /dev/null -w '%{http_code}\n' -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" "https://lokerdollar.com/agents/$f"
           done | tee modules.txt
           { echo '## Runtime modules by curl'; echo '```'; sort -k2 modules.txt | awk '{print $2}' | uniq -c; grep -v ' 200$' modules.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # The live site is checked above. This job checks the same published files served
+  # from the runner itself, so the page check does not depend on the edge's answers
+  # to a datacenter browser. It shows what else Stage 1 finds once the page boots.
+  local-copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Clone the sponsor's repository
+        run: git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web sponsor
+      - name: Serve public/agents on localhost and run the check against it
+        run: |
+          set -o pipefail
+          # Static server that sends CORS and the right types for .js/.mjs/.json.
+          cat > serve.mjs <<'JS'
+          import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+          const root = path.resolve("public/agents");
+          const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".hocon": "text/plain" };
+          http.createServer((req, res) => {
+            let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+            if (p === "/" ) p = "/index.html";
+            const f = path.join(root, p);
+            if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404, { "access-control-allow-origin": "*" }); return res.end("not found"); }
+            res.writeHead(200, { "content-type": types[path.extname(f)] ?? "application/octet-stream", "access-control-allow-origin": "*" });
+            fs.createReadStream(f).pipe(res);
+          }).listen(8080, "127.0.0.1");
+          JS
+          node serve.mjs &
+          sleep 2
+          cd sponsor
+          node conformance/check_site.mjs http://localhost:8080/ --local-site 2>&1 | tee ../local-output.txt
+      - name: Job summary
+        if: always()
+        run: |
+          { echo '## Conformance check on a local copy of public/agents'; echo '```'; cat local-output.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
