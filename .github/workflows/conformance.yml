@@ -68,3 +68,11 @@ jobs:
             echo "== $u"; curl -s -o /dev/null -D - -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" "https://lokerdollar.com/$u" | grep -i -E "^HTTP|cf-mitigated|server|cf-ray|content-type" || true
           done | tee headers.txt
           { echo '## Edge headers from the runner'; echo '```'; cat headers.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Fetch every runtime module with curl from the runner
+        if: always()
+        run: |
+          cd "$GITHUB_WORKSPACE/public/agents"
+          for f in $(find runtime -name '*.js' -o -name '*.mjs' | sort); do
+            printf '%s ' "$f"; curl -s -o /dev/null -w '%{http_code}\n' -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36" "https://lokerdollar.com/agents/$f"
+          done | tee modules.txt
+          { echo '## Runtime modules by curl'; echo '```'; sort -k2 modules.txt | awk '{print $2}' | uniq -c; grep -v ' 200$' modules.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

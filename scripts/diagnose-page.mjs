@@ -14,8 +14,14 @@ const page = await browser.newPage({ userAgent: ua });
 page.on("console", (m) => console.log(`console.${m.type()}: ${m.text()}`));
 page.on("pageerror", (e) => console.log(`pageerror: ${e.message}`));
 page.on("requestfailed", (r) => console.log(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
-page.on("response", (r) => {
+page.on("response", async (r) => {
   if (r.status() >= 300 || r.url().includes("/agents/")) console.log(`response ${r.status()}: ${r.url()}`);
+  if (r.status() === 403) {
+    const h = r.headers();
+    console.log("  403 headers:", JSON.stringify({ server: h.server, "cf-mitigated": h["cf-mitigated"], "content-type": h["content-type"], "cf-ray": h["cf-ray"], "cf-cache-status": h["cf-cache-status"] }));
+    console.log("  403 request headers:", JSON.stringify(await r.request().allHeaders()));
+    try { console.log("  403 body:", (await r.text()).slice(0, 300).replace(/\s+/g, " ")); } catch (e) { console.log("  403 body unreadable:", e.message); }
+  }
 });
 await page.goto(url, { waitUntil: "load" });
 await page.waitForTimeout(8000);
